@@ -1,13 +1,54 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import RegistrationForm from './reg'; // Импорт нового компонента
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  
+  // Состояние видимости форм
   const [isRegistrationFormVisible, setIsRegistrationFormVisible] = useState(false);
   const [isLoginFormVisible, setIsLoginFormVisible] = useState(false);
-  const [isUserLoggedIn, setIsUserLoggedIn] = useState(false); // Новое состояние: авторизован ли пользователь
+  
+  // Состояние авторизации
+  const [isUserLoggedIn, setIsUserLoggedIn] = useState(false);
+  const [userName, setUserName] = useState('');
+  
+  // Данные форм (можно вынести в отдельный контекст или стейт-менеджер в будущем)
+  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
+
+  const handleLogout = () => {
+    setIsUserLoggedIn(false);
+    setUserName('');
+    setFormData({ name: '', email: '', password: '' });
+    console.log('Пользователь вышел из системы');
+  };
+
+  // Обработчик успеха регистрации (вызывается из reg.jsx)
+  const handleRegistrationSuccess = (name) => {
+    setIsUserLoggedIn(true);
+    setUserName(name);
+    setIsRegistrationFormVisible(false);
+    setFormData({ name: '', email: '', password: '' });
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    console.log('Попытка входа:', formData.email, formData.password);
+
+    setTimeout(() => {
+      setIsUserLoggedIn(true);
+      setUserName(formData.name || 'Пользователь');
+      setIsLoginFormVisible(false);
+      setFormData({ name: '', email: '', password: '' });
+    }, 500);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,22 +68,14 @@ const Header = () => {
 
   const handleStartClick = () => {
     setIsRegistrationFormVisible(!isRegistrationFormVisible);
-    if (isLoginFormVisible) {
-      setIsLoginFormVisible(false);
-    }
-    if (isMobileMenuOpen) {
-      setIsMobileMenuOpen(false);
-    }
+    if (isLoginFormVisible) setIsLoginFormVisible(false);
+    if (isMobileMenuOpen) setIsMobileMenuOpen(false);
   };
 
   const handleLoginClick = () => {
     setIsLoginFormVisible(!isLoginFormVisible);
-    if (isRegistrationFormFormVisible) {
-      setIsRegistrationFormVisible(false);
-    }
-    if (isMobileMenuOpen) {
-      setIsMobileMenuOpen(false);
-    }
+    if (isRegistrationFormVisible) setIsRegistrationFormVisible(false);
+    if (isMobileMenuOpen) setIsMobileMenuOpen(false);
   };
 
   const closeAllForms = () => {
@@ -50,15 +83,9 @@ const Header = () => {
     setIsLoginFormVisible(false);
   };
 
-  // Обработчик успешной регистрации или входа
-  const handleLoginSuccess = () => {
-    setIsUserLoggedIn(true);
-    closeAllForms(); 
-  };
-
   return (
     <motion.header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 \${
         isScrolled ? 'bg-white/95 backdrop-blur-md shadow-lg' : 'bg-transparent'
       }`}
       initial={{ y: -100 }}
@@ -72,7 +99,7 @@ const Header = () => {
             whileHover={{ scale: 1.05 }}
             transition={{ type: "spring", stiffness: 400, damping: 10 }}
           >
-            <h1 className="text-2xl font-bold text-blue-7000 font-mono">warhammer 40000 </h1>
+            <h1 className="text-2xl font-bold text-blue-700 font-mono">warhammer 40000</h1>
           </motion.div>
 
           <nav className="hidden md:block">
@@ -97,8 +124,8 @@ const Header = () => {
           </nav>
 
           <div className="hidden md:block">
-            <div className="flex items-center space-x-3">
-              {!isUserLoggedIn ? ( 
+            <div className="flex items-center space-x-4">
+              {!isUserLoggedIn ? (
                 <>
                   <motion.button
                     className="bg-zinc-200 text-zinc-800 px-6 py-2 rounded-full font-medium hover:bg-zinc-300 transition-all duration-200 shadow-lg hover:shadow-xl"
@@ -117,14 +144,22 @@ const Header = () => {
                     {isRegistrationFormVisible ? 'Закрыть' : 'Начать'}
                   </motion.button>
                 </>
-              ) : ( 
-                <motion.div
-                  className="text-lg font-semibold text-zinc-700"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 10 }}
-                >
-                  Мой профиль
-                </motion.div>
+              ) : (
+                <div className="flex items-center gap-3 bg-zinc-100 rounded-full px-4 py-2">
+                  <span className="text-zinc-800 font-medium text-sm tracking-wide">
+                    {userName || 'Пользователь'}
+                  </span>
+                  <motion.button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 bg-red-600 text-white px-4 py-1.5 rounded-full font-medium text-sm hover:bg-red-700 transition-all duration-200 shadow-md hover:shadow-xl"
+                    whileHover={{ scale: 1.05, y: -1 }}
+                    whileTap={{ scale: 0.95 }}
+                    title="Выйти из аккаунта"
+                  >
+                    <LogOut size={18} />
+                    Выйти
+                  </motion.button>
+                </div>
               )}
             </div>
           </div>
@@ -155,31 +190,46 @@ const Header = () => {
                 <a
                   key={item.label}
                   href={item.href}
-                  className="block px-4 py-2 text-sm font-medium text-zinc-900 hover:text-blue-700 hover:bg-slate-100 rounded-lg transition-all duration-200"
+                  className="block px-3 py-2 text-sm font-medium text-zinc-700 rounded-md hover:bg-zinc-100"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item.label}
                 </a>
               ))}
-              <div className="flex flex-col space-y-2 mt-4">
-                {!isUserLoggedIn ? ( // Кнопки в мобильном меню, если пользователь не вошел
+              <div className="flex flex-col space-y-2 pt-4">
+                {!isUserLoggedIn ? (
                   <>
                     <button
-                      className="w-full bg-zinc-200 text-zinc-800 px-6 py-2 rounded-full font-medium hover:bg-zinc-300 transition-all duration-200"
-                      onClick={handleLoginClick}
+                      className="w-full bg-zinc-200 text-zinc-800 py-2 rounded-md font-medium hover:bg-zinc-300 transition-colors duration-200"
+                      onClick={() => {
+                        handleLoginClick();
+                        setIsMobileMenuOpen(false);
+                      }}
                     >
                       Войти
                     </button>
                     <button
-                      className="w-full bg-blue-700 text-white px-6 py-2 rounded-full font-medium hover:bg-blue-800 transition-all duration-200"
-                      onClick={handleStartClick}
+                      className="w-full bg-blue-700 text-white py-2 rounded-md font-medium hover:bg-blue-800 transition-colors duration-200"
+                      onClick={() => {
+                        handleStartClick();
+                        setIsMobileMenuOpen(false);
+                      }}
                     >
-                      {isRegistrationFormVisible ? 'Закрыть' : 'Начать'}
+                      {isRegistrationFormVisible ? 'Закрыть регистрацию' : 'Зарегистрироваться'}
                     </button>
                   </>
-                ) : ( 
-                  <div className="text-lg font-semibold text-zinc-700 text-center py-2">
-                    Мой профиль
+                ) : (
+                  <div className="w-full bg-zinc-50 p-3 rounded-lg border border-slate-200">
+                    <p className="text-sm font-medium text-zinc-800 mb-3">
+                      Привет, {userName || 'Пользователь'}
+                    </p>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full flex justify-between items-center px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 rounded-md"
+                    >
+                      <span>Выйти из аккаунта</span>
+                      <LogOut size={18} className="text-red-600" />
+                    </button>
                   </div>
                 )}
               </div>
@@ -188,137 +238,64 @@ const Header = () => {
         )}
       </AnimatePresence>
 
-   
-      <AnimatePresence>
-        {isRegistrationFormVisible && (
-          <motion.div
-            className="fixed inset-0 z-40 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <motion.div
-              className="bg-white p-8 rounded-xl shadow-xl max-w-sm w-full"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            >
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-zinc-800">Регистрация</h2>
-                <button onClick={closeAllForms} aria-label="Close registration form">
-                  <X size={24} className="text-zinc-500 hover:text-zinc-700 transition-colors" />
-                </button>
-              </div>
-              <form className="space-y-4" onSubmit={(e) => {
-                e.preventDefault(); 
+      {/* Рендер формы регистрации из отдельного файла */}
+      <RegistrationForm 
+        isVisible={isRegistrationFormVisible} 
+        onClose={() => setIsRegistrationFormVisible(false)}
+        onRegisterSuccess={handleRegistrationSuccess}
+      />
 
-                console.log("Регистрация...");
-                handleLoginSuccess(); 
-              }}>
-                <div>
-                  <label htmlFor="reg-name" className="block text-sm font-medium text-zinc-700">Имя</label>
-                  <input
-                    type="text"
-                    id="reg-name"
-                    className="mt-1 block w-full px-4 py-2 border border-zinc-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="Введите ваше имя"
-                    required 
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-email" className="block text-sm font-medium text-zinc-700">Email</label>
-                  <input
-                    type="email"
-                    id="reg-email"
-                    className="mt-1 block w-full px-4 py-2 border border-zinc-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="example@example.com"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-password" className="block text-sm font-medium text-zinc-700">Пароль</label>
-                  <input
-                    type="password"
-                    id="reg-password"
-                    className="mt-1 block w-full px-4 py-2 border border-zinc-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="Введите ваш пароль"
-                    required
-                    minLength="8" 
-                  />
-                </div>
+      {/* Форма входа (можно тоже вынести в LoginForm.jsx в будущем) */}
+      {isLoginFormVisible && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
+          <div className="bg-white p-8 rounded-lg shadow-xl max-w-sm w-full">
+            <h2 className="text-2xl font-bold mb-4">Вход</h2>
+            <form onSubmit={handleLogin}>
+              <input
+                type="text"
+                name="name"
+                placeholder="Имя пользователя (для демонстрации)"
+                value={formData.name}
+                onChange={handleInputChange}
+                className="w-full p-3 border border-gray-300 rounded-md mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <input
+                type="email"
+                name="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={handleInputChange}
+                className="w-full p-3 border border-gray-300 rounded-md mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              />
+              <input
+                type="password"
+                name="password"
+                placeholder="Пароль"
+                value={formData.password}
+                onChange={handleInputChange}
+                className="w-full p-3 border border-gray-300 rounded-md mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              />
+              <div className="flex justify-end space-x-4">
                 <button
-                  type="submit"
-                  className="w-full bg-blue-600 text-white py-2 px-4 rounded-md font-semibold hover:bg-blue-700 transition-colors duration-200"
+                  type="button"
+                  onClick={closeAllForms}
+                  className="px-5 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200"
                 >
-                  Зарегистрироваться
+                  Отмена
                 </button>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {isLoginFormVisible && (
-          <motion.div
-            className="fixed inset-0 z-40 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <motion.div
-              className="bg-white p-8 rounded-xl shadow-xl max-w-sm w-full"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            >
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-zinc-800">Вход</h2>
-                <button onClick={closeAllForms} aria-label="Close login form">
-                  <X size={24} className="text-zinc-500 hover:text-zinc-700 transition-colors" />
-                </button>
-              </div>
-              <form className="space-y-4" onSubmit={(e) => {
-                e.preventDefault();
-
-                console.log("Вход...");
-                handleLoginSuccess();
-              }}>
-                <div>
-                  <label htmlFor="login-email" className="block text-sm font-medium text-zinc-700">Email</label>
-                  <input
-                    type="email"
-                    id="login-email"
-                    className="mt-1 block w-full px-4 py-2 border border-zinc-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="example@example.com"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor="login-password" className="block text-sm font-medium text-zinc-700">Пароль</label>
-                  <input
-                    type="password"
-                    id="login-password"
-                    className="mt-1 block w-full px-4 py-2 border border-zinc-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="Введите ваш пароль"
-                    required
-                  />
-                </div>
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 text-white py-2 px-4 rounded-md font-semibold hover:bg-blue-700 transition-colors duration-200"
+                  className="px-5 py-2 text-sm font-medium text-white bg-blue-700 rounded-md hover:bg-blue-800 shadow-lg"
                 >
                   Войти
                 </button>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </motion.header>
   );
 };

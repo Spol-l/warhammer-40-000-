@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Star, Zap } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 
 const Pricing = () => {
   const [isYearly, setIsYearly] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    email: ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
 
   const plans = [
     {
@@ -14,11 +21,11 @@ const Pricing = () => {
       yearlyPrice: 290,
       features: [
         'до 3 человек в команде',
-        'ежеднеывный бонус виде 100 схем',
-        'еженедельный бесплтный дроп',
+        'ежедневный бонус в виде 100 схем',
+        'еженедельный бесплатный дроп',
         'прокачка до 40 уровня',
         'возможность посещать до 3 планет без затрат',
-        'штрафы за порожения снижины на 50%'
+        'штрафы за поражения снижены на 50%'
       ],
       color: 'from-slate-500 to-slate-700',
       popular: false
@@ -29,11 +36,11 @@ const Pricing = () => {
       yearlyPrice: 790,
       features: [
         'до 5 человек в команде',
-        'ежеднеывный бонус виде 250 схем',
-        'до 2 еженедельный бесплтных дропов',
+        'ежедневный бонус в виде 250 схем',
+        'до 2 еженедельных бесплатных дропов',
         'прокачка до 60 уровня',
         'возможность посещать до 6 планет без затрат',
-        'штрафы за порожения снижины на 50%',
+        'штрафы за поражения снижены на 50%',
         '1 бесплатный герой на выбор',
         'бонус к добыче 10%'
       ],
@@ -46,12 +53,12 @@ const Pricing = () => {
       yearlyPrice: 1990,
       features: [
         'до 8 человек в команде',
-        'ежеднеывный бонус виде 500 схем',
-        'до 3 еженедельный бесплтных дропов',
+        'ежедневный бонус в виде 500 схем',
+        'до 3 еженедельных бесплатных дропов',
         'прокачка до 90 уровня',
         'возможность посещать до 9 планет без затрат',
-        'штрафа за поражения нету',
-        '3 бесплатный герой на выбор',
+        'штрафа за поражения нет',
+        '3 бесплатных героя на выбор',
         'бонус к добыче 25%',
         'бесплатный пасс',
       ],
@@ -59,37 +66,64 @@ const Pricing = () => {
       popular: false
     }
   ];
-
+  
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2
-      }
-    }
+    visible: { opacity: 1, transition: { staggerChildren: 0.2 } }
   };
 
   const itemVariants = {
     hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut"
-      }
-    }
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
   };
 
   const handleGetStartedClick = (planName) => {
     setSelectedPlan(planName);
     setShowForm(true);
+    setFormData({ name: '', email: '' });
   };
 
   const handleCloseForm = () => {
     setShowForm(false);
     setSelectedPlan(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!formData.name.trim() || !formData.email.trim()) {
+      toast.error('Пожалуйста, заполните имя и email');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('http://localhost:8000/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          plan_name: selectedPlan,
+          is_yearly: isYearly
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        toast.success(`Подписка \${selectedPlan} оформлена!`);
+        handleCloseForm();
+      } else {
+        const errorMessage = result.detail || 'Ошибка при оформлении подписки';
+        toast.error(errorMessage);
+      }
+    } catch (error) {
+      console.error('Ошибка сети:', error);
+      toast.error('Не удалось соединиться с сервером. Проверьте, запущен ли бэкенд.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -102,7 +136,7 @@ const Pricing = () => {
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
         >
-          <h2 className="text-5xl md:text-5x1 font-bold text-zinc-900 mb-1">
+          <h2 className="text-5xl md:text-5xl font-bold text-zinc-900 mb-1">
             самые выгодные подписки)
             <span className="bg-gradient-to-r from-blue-700 to-cyan-500 bg-clip-text text-transparent"> Pricing</span>
           </h2>
@@ -110,7 +144,6 @@ const Pricing = () => {
             Выберите идеальный тарифный план для себя. Все подписки включают в себя наши основные функции без каких-либо скрытых платежей.
           </p>
 
-          {/* Billing Toggle */}
           <motion.div
             className="inline-flex items-center bg-slate-100 rounded-full p-1"
             initial={{ opacity: 0, scale: 0.9 }}
@@ -120,7 +153,7 @@ const Pricing = () => {
           >
             <button
               onClick={() => setIsYearly(false)}
-              className={`px-6 py-2 rounded-full font-medium transition-all duration-200 ${
+              className={`px-6 py-2 rounded-full font-medium transition-all duration-200 \${
                 !isYearly ? 'bg-white text-blue-700 shadow-sm' : 'text-zinc-600'
               }`}
             >
@@ -128,7 +161,7 @@ const Pricing = () => {
             </button>
             <button
               onClick={() => setIsYearly(true)}
-              className={`px-6 py-2 rounded-full font-medium transition-all duration-200 relative ${
+              className={`px-6 py-2 rounded-full font-medium transition-all duration-200 relative \${
                 isYearly ? 'bg-white text-blue-700 shadow-sm' : 'text-zinc-600'
               }`}
             >
@@ -150,10 +183,8 @@ const Pricing = () => {
           {plans.map((plan) => (
             <motion.div
               key={plan.name}
-              className={`relative bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border-2 ${
-                plan.popular
-                  ? 'border-blue-200 scale-105'
-                  : 'border-slate-100 hover:border-slate-200'
+              className={`relative bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border-2 \${
+                plan.popular ? 'border-blue-200 scale-105' : 'border-slate-100 hover:border-slate-200'
               }`}
               variants={itemVariants}
               whileHover={{ y: -8 }}
@@ -174,7 +205,7 @@ const Pricing = () => {
 
               <div className="text-center mb-8">
                 <motion.div
-                  className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${plan.color} flex items-center justify-center mx-auto mb-6`}
+                  className={`w-16 h-16 rounded-2xl bg-gradient-to-br \${plan.color} flex items-center justify-center mx-auto mb-6`}
                   whileHover={{ rotate: 5, scale: 1.1 }}
                   transition={{ type: "spring", stiffness: 300, damping: 20 }}
                 >
@@ -191,20 +222,20 @@ const Pricing = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    ${isYearly ? plan.yearlyPrice : plan.monthlyPrice}
+                    \${isYearly ? plan.yearlyPrice : plan.monthlyPrice}
                   </motion.div>
                   <div className="text-zinc-500">
                     в {isYearly ? 'год' : 'ежемесяц'}
                     {isYearly && (
                       <span className="block text-sm text-cyan-600 font-medium">
-                        выгодна ${(plan.monthlyPrice * 12) - plan.yearlyPrice}
+                        выгодна \${(plan.monthlyPrice * 12) - plan.yearlyPrice}
                       </span>
                     )}
                   </div>
                 </div>
 
                 <motion.button
-                  className={`w-full py-4 rounded-full font-semibold text-lg transition-all duration-200 ${
+                  className={`w-full py-4 rounded-full font-semibold text-lg transition-all duration-200 \${
                     plan.popular
                       ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl'
                       : 'bg-slate-100 text-zinc-900 hover:bg-slate-200'
@@ -245,12 +276,11 @@ const Pricing = () => {
           transition={{ duration: 0.8, delay: 0.4 }}
         >
           <p className="text-zinc-600 mb-6">
-            Все потписки включают 14-дневную бесплатную пробную версию. Кредитная карта не требуется.
+            Все подписки включают 14-дневную бесплатную пробную версию. Кредитная карта не требуется.
           </p>
         </motion.div>
       </div>
 
-      {/* Modal for Form */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 transition-opacity duration-300">
           <motion.div
@@ -262,41 +292,42 @@ const Pricing = () => {
           >
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-zinc-900">
-                Заполнение информации для покубки потписки: {selectedPlan}
+                Заполнение информации для покупки подписки: {selectedPlan}
               </h2>
               <button onClick={handleCloseForm} className="text-zinc-400 hover:text-zinc-600 transition-colors">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>
               </button>
             </div>
-            <form>
+            
+            <form onSubmit={handleSubmit}>
               <div className="mb-4">
-                <label htmlFor="name" className="block text-sm font-medium text-zinc-700 mb-1">
-                  Имя
-                </label>
+                <label htmlFor="name" className="block text-sm font-medium text-zinc-700 mb-1">Имя</label>
                 <input
                   type="text"
                   id="name"
                   className="w-full px-3 py-2 border border-zinc-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Введите ваше имя"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
                 />
               </div>
               <div className="mb-4">
-                <label htmlFor="email" className="block text-sm font-medium text-zinc-700 mb-1">
-                  Email
-                </label>
+                <label htmlFor="email" className="block text-sm font-medium text-zinc-700 mb-1">Email</label>
                 <input
                   type="email"
                   id="email"
                   className="w-full px-3 py-2 border border-zinc-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Введите ваш email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  required
                 />
               </div>
               <div className="mb-6">
-                <label htmlFor="company" className="block text-sm font-medium text-zinc-700 mb-1">
-                  Фамилия (необезательно)
-                </label>
+                <label htmlFor="company" className="block text-sm font-medium text-zinc-700 mb-1">Фамилия / Компания (необязательно)</label>
                 <input
                   type="text"
                   id="company"
@@ -306,9 +337,22 @@ const Pricing = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-3 rounded-full font-semibold text-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl transition-all duration-200"
+                disabled={isLoading}
+                className={`w-full py-3 rounded-full font-semibold text-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:shadow-xl transition-all duration-200 flex justify-center items-center \${
+                  isLoading ? 'opacity-70 cursor-not-allowed' : ''
+                }`}
               >
-                Отправить заявку
+                {isLoading ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Обработка...
+                  </>
+                ) : (
+                  'Отправить заявку'
+                )}
               </button>
             </form>
           </motion.div>
